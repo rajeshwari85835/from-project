@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Enhanced Bookstore Management System</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<style>
+body{margin:0;font-family:'Segoe UI',sans-serif;background:#f0f4f8;color:#333;}
+header{background:#2563eb;color:#fff;padding:15px;text-align:center;box-shadow:0 2px 5px rgba(0,0,0,0.2);}
+nav{margin-top:10px;}
+nav a{color:white;margin:0 10px;text-decoration:none;font-weight:bold;transition:0.3s;}
+nav a:hover{color:#ffeb3b;}
+.page{display:none;padding:20px;}
+.active{display:block;}
+button{cursor:pointer;border:none;border-radius:5px;padding:8px 12px;font-weight:bold;transition:0.3s;}
+button:hover{opacity:0.8;}
+input, select{padding:8px;margin:5px 0;border-radius:5px;border:1px solid #ccc;width:95%;}
+
+/* LOGIN */
+.login-box{max-width:350px;margin:80px auto;background:white;padding:30px;border-radius:10px;box-shadow:0 5px 15px rgba(0,0,0,0.2);}
+.login-box h2{text-align:center;margin-bottom:20px;}
+
+/* BOOK CARD */
+.book-list, .cart-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:20px;}
+.book-card{background:white;padding:15px;border-radius:10px;box-shadow:0 2px 5px rgba(0,0,0,0.1);text-align:center;transition:0.3s;}
+.book-card:hover{transform:translateY(-5px);box-shadow:0 4px 10px rgba(0,0,0,0.2);}
+.book-card img{width:100%;height:300px;object-fit:cover;border-radius:5px;margin-bottom:10px;}
+.actions button{margin:5px;}
+
+/* BUTTON COLORS */
+.add-btn{background:#2563eb;color:white;}
+.edit-btn{background:#f59e0b;color:white;}
+.delete-btn{background:#e11d48;color:white;}
+.remove-btn{background:#dc2626;color:white;}
+.clear-btn{background:#dc2626;color:white;display:block;margin:10px auto;}
+
+/* BILL PAGE */
+#bill-details p{margin:5px 0;display:flex;align-items:center;justify-content:space-between;}
+#bill-details img{width:70px;height:70px;object-fit:cover;margin-right:10px;border-radius:5px;}
+
+/* RESPONSIVE */
+@media(max-width:600px){.book-list,.cart-list{grid-template-columns:1fr;}}
+</style>
+</head>
+<body>
+
+<!-- LOGIN -->
+<div id="login" class="page active">
+  <div class="login-box">
+    <h2>Login</h2>
+    <form onsubmit="return loginUser(event)">
+      <input type="text" id="username" placeholder="Username" required>
+      <input type="password" id="password" placeholder="Password" required>
+      <button type="submit" class="add-btn">Login</button>
+    </form>
+  </div>
+</div>
+
+<!-- HOME -->
+<div id="home" class="page">
+  <header>
+    <h1>📚 Enhanced Bookstore</h1>
+    <nav>
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="showPage('admin')">Admin</a>
+      <a onclick="showPage('customer')">Customer</a>
+      <a onclick="showPage('bill')">Bill</a>
+      <a onclick="signOut()">Signout</a>
+    </nav>
+  </header>
+  <h2>Available Books</h2>
+  <input type="text" id="searchBox" placeholder="Search books..." oninput="renderPages()">
+  <select id="categoryFilter" onchange="renderPages()">
+    <option value="">All Categories</option>
+  </select>
+  <div id="book-list" class="book-list"></div>
+</div>
+
+<!-- ADMIN -->
+<div id="admin" class="page">
+  <header>
+    <h1>Admin Dashboard</h1>
+    <nav>
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="showPage('addbook')">Add Book</a>
+      <a onclick="showPage('bill')">Bill</a>
+      <a onclick="signOut()">Signout</a>
+    </nav>
+  </header>
+  <h2>Manage Books</h2>
+  <div id="admin-book-list" class="book-list"></div>
+</div>
+
+<!-- ADD BOOK -->
+<div id="addbook" class="page">
+  <header>
+    <h1>Add / Edit Book</h1>
+    <nav>
+      <a onclick="showPage('admin')">Back to Admin</a>
+      <a onclick="signOut()">Signout</a>
+    </nav>
+  </header>
+  <form onsubmit="return addBook(event)">
+    <input type="hidden" id="editIndex">
+    <input type="text" id="bookName" placeholder="Book Name" required>
+    <input type="number" id="bookPrice" placeholder="Price" required>
+    <input type="number" id="bookStock" placeholder="Stock Quantity" min="1" required>
+    <input type="text" id="bookCategory" placeholder="Category" required>
+    <input type="file" id="bookImage" accept="image/*">
+    <button type="submit" class="add-btn" id="saveBtn">Add Book</button>
+  </form>
+</div>
+
+<!-- CUSTOMER -->
+<div id="customer" class="page">
+  <header>
+    <h1>Customer Section</h1>
+    <nav>
+      <a onclick="showPage('home')">Home</a>
+      <!-- Removed Bill link for customers -->
+      <a onclick="signOut()">Signout</a>
+    </nav>
+  </header>
+  <h2>Available Books</h2>
+  <div id="customer-book-list" class="book-list"></div>
+  <h2>My Cart</h2>
+  <div id="cart-list" class="cart-list"></div>
+</div>
+
+<!-- BILL -->
+<div id="bill" class="page">
+  <header>
+    <h1>Purchase Bill</h1>
+    <nav>
+      <a onclick="showPage('home')">Home</a>
+      <a onclick="signOut()">Signout</a>
+    </nav>
+  </header>
+  <div id="bill-details"></div>
+  <button class="clear-btn" onclick="clearCart()">Clear Cart</button>
+  <button class="add-btn" onclick="printBill()">🖨️ Print Bill</button>
+</div>
+
+<script>
+// DATA
+let books = JSON.parse(localStorage.getItem("books")) || [];
+let cart = JSON.parse(localStorage.getItem("cart")) || [];
+let currentRole = "";
+
+// NAVIGATION
+function showPage(pageId){
+  // Restrict admin-only pages
+  if((pageId==="admin" || pageId==="addbook" || pageId==="bill") && currentRole!=="admin"){
+    alert("❌ Access Denied! Admins only."); 
+    return;
+  }
+  document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.getElementById(pageId).classList.add('active');
+  renderPages();
+}
+
+// LOGIN
+function loginUser(e){
+  e.preventDefault();
+  let user=document.getElementById("username").value.trim();
+  let pass=document.getElementById("password").value.trim();
+  if(user==="admin" && pass==="admin"){currentRole="admin"; showPage("admin");}
+  else if(user==="customer" && pass==="customer"){currentRole="customer"; showPage("customer");}
+  else{alert("❌ Invalid login! Use:\nAdmin → admin/admin\nCustomer → customer/customer");}
+  return false;
+}
+
+// SIGNOUT
+function signOut(){currentRole=""; alert("Signed out!"); showPage("login");}
+
+// ADD/EDIT BOOK
+function addBook(e){
+  e.preventDefault();
+  let name=document.getElementById("bookName").value;
+  let price=document.getElementById("bookPrice").value;
+  let stock=document.getElementById("bookStock").value;
+  let category=document.getElementById("bookCategory").value;
+  let editIndex=document.getElementById("editIndex").value;
+  let fileInput=document.getElementById("bookImage");
+
+  if(fileInput.files.length>0){
+    let reader=new FileReader();
+    reader.onload=function(event){saveBook(name,price,stock,category,event.target.result,editIndex);}
+    reader.readAsDataURL(fileInput.files[0]);
+  }else{
+    if(editIndex){saveBook(name,price,stock,category,books[editIndex].image,editIndex);}
+    else{alert("Please upload a book image.");}
+  }
+}
+
+function saveBook(name,price,stock,category,image,editIndex){
+  if(editIndex){books[editIndex]={name,price,stock,category,image}; alert("Book Updated!");}
+  else{books.push({name,price,stock,category,image}); alert("Book Added!");}
+  localStorage.setItem("books",JSON.stringify(books));
+  document.getElementById("bookName").value="";
+  document.getElementById("bookPrice").value="";
+  document.getElementById("bookStock").value="";
+  document.getElementById("bookCategory").value="";
+  document.getElementById("bookImage").value="";
+  document.getElementById("editIndex").value="";
+  document.getElementById("saveBtn").innerText="Add Book";
+  showPage("admin");
+}
+
+// EDIT/DELETE
+function editBook(i){let b=books[i]; document.getElementById("bookName").value=b.name; document.getElementById("bookPrice").value=b.price; document.getElementById("bookStock").value=b.stock; document.getElementById("bookCategory").value=b.category; document.getElementById("editIndex").value=i; document.getElementById("saveBtn").innerText="Update Book"; showPage("addbook");}
+function deleteBook(i){if(confirm("Delete this book?")){books.splice(i,1); localStorage.setItem("books",JSON.stringify(books)); renderPages();}}
+
+// CART
+function addToCart(i){
+  let qty=prompt(`Enter quantity (Available: ${books[i].stock})`);
+  qty=parseInt(qty);
+  if(!qty||qty<1){alert("Invalid quantity");return;}
+  if(qty>books[i].stock){alert("Quantity exceeds stock!");return;}
+  let cartItemIndex=cart.findIndex(c=>c.name===books[i].name);
+  if(cartItemIndex>=0){cart[cartItemIndex].quantity+=qty;} else{cart.push({...books[i],quantity:qty});}
+  books[i].stock-=qty;
+  localStorage.setItem("books",JSON.stringify(books));
+  localStorage.setItem("cart",JSON.stringify(cart));
+  renderPages();
+}
+
+function updateCartQuantity(i,newQty){
+  newQty=parseInt(newQty);
+  if(newQty<1){alert("Quantity must be at least 1."); renderPages(); return;}
+  let cartItem=cart[i];
+  let bookIndex=books.findIndex(b=>b.name===cartItem.name);
+  let availableStock=books[bookIndex].stock+cartItem.quantity;
+  if(newQty>availableStock){alert("Exceeds stock!"); renderPages(); return;}
+  books[bookIndex].stock=availableStock-newQty;
+  cart[i].quantity=newQty;
+  localStorage.setItem("books",JSON.stringify(books));
+  localStorage.setItem("cart",JSON.stringify(cart));
+  renderPages();
+}
+
+function removeFromCart(i){let cartItem=cart[i]; let bookIndex=books.findIndex(b=>b.name===cartItem.name); if(bookIndex>=0){books[bookIndex].stock+=cartItem.quantity;} cart.splice(i,1); localStorage.setItem("books",JSON.stringify(books)); localStorage.setItem("cart",JSON.stringify(cart)); renderPages();}
+function clearCart(){if(confirm("Clear all items from cart?")){cart.forEach(c=>{let idx=books.findIndex(b=>b.name===c.name); if(idx>=0) books[idx].stock+=c.quantity;}); cart=[]; localStorage.setItem("books",JSON.stringify(books)); localStorage.setItem("cart",JSON.stringify(cart)); renderPages();}}
+
+// RENDER
+function renderPages(){
+  let search=document.getElementById("searchBox")?document.getElementById("searchBox").value.toLowerCase():"";
+  let filter=document.getElementById("categoryFilter")?document.getElementById("categoryFilter").value:"";
+
+  let filteredBooks=books.filter(b=>b.name.toLowerCase().includes(search) && (filter===""||b.category===filter));
+
+  // Populate category filter
+  if(document.getElementById("categoryFilter")){
+    let categories=[...new Set(books.map(b=>b.category))];
+    let select=document.getElementById("categoryFilter");
+    select.innerHTML=`<option value="">All Categories</option>`+categories.map(c=>`<option value="${c}">${c}</option>`).join("");
+    if(filter) select.value=filter;
+  }
+
+  document.getElementById("book-list") && (document.getElementById("book-list").innerHTML=filteredBooks.map(b=>`<div class="book-card"><img src="${b.image}" alt="${b.name}"><h4>${b.name}</h4><p>₹${b.price}</p><p>Category: ${b.category}</p><p>Stock: ${b.stock}</p></div>`).join(""));
+  document.getElementById("admin-book-list") && (document.getElementById("admin-book-list").innerHTML=books.map((b,i)=>`<div class="book-card"><img src="${b.image}" alt="${b.name}"><h4>${b.name}</h4><p>₹${b.price}</p><p>Category: ${b.category}</p><p>Stock: ${b.stock}</p><div class="actions"><button class="edit-btn" onclick="editBook(${i})">Edit</button><button class="delete-btn" onclick="deleteBook(${i})">Delete</button></div></div>`).join(""));
+  document.getElementById("customer-book-list") && (document.getElementById("customer-book-list").innerHTML=filteredBooks.map((b,i)=>`<div class="book-card"><img src="${b.image}" alt="${b.name}"><h4>${b.name}</h4><p>₹${b.price}</p><p>Category: ${b.category}</p><p>Stock: ${b.stock}</p><button class="add-btn" onclick="addToCart(${books.indexOf(b)})">Add to Cart</button></div>`).join(""));
+
+  // Cart
+  document.getElementById("cart-list") && (document.getElementById("cart-list").innerHTML=cart.length?cart.map((b,i)=>`<div class="book-card"><img src="${b.image}" alt="${b.name}"><h4>${b.name}</h4><p>₹${b.price} x <input class="quantity-input" type="number" value="${b.quantity}" onchange="updateCartQuantity(${i}, this.value)"></p><button class="remove-btn" onclick="removeFromCart(${i})">Remove</button></div>`).join(""):"<p>No items in cart.</p>");
+
+  // Bill
+  let total=0;
+  let details=cart.map(b=>{total+=b.price*b.quantity; return `<p><span><img src="${b.image}" alt="${b.name}">${b.name} x ${b.quantity}</span><span>₹${b.price*b.quantity}</span></p>`;}).join("");
+  document.getElementById("bill-details") && (document.getElementById("bill-details").innerHTML=cart.length?details+`<h3>Total: ₹${total}</h3>`:"<p>No items in cart.</p>");
+}
+
+// PRINT BILL
+function printBill(){let billContent=document.getElementById("bill-details").innerHTML; let w=window.open("","", "width=600,height=600"); w.document.write(`<html><head><title>Bill</title><style>body{font-family:Arial,sans-serif;padding:20px;}h2{text-align:center;}p{margin:5px 0;display:flex;justify-content:space-between;align-items:center;}h3{border-top:1px solid #000;padding-top:10px;}img{width:70px;height:70px;object-fit:cover;margin-right:10px;border-radius:5px;}</style></head><body><h2>📚 Bookstore Bill</h2>${billContent}</body></html>`); w.document.close(); w.print(); }
+
+renderPages();
+</script>
+</body>
+</html>

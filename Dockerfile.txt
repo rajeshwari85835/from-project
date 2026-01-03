@@ -1,0 +1,11 @@
+# Use official OpenJDK image
+from OpenJDK:17
+
+#Copy java file in to continer
+copy Helloworld.java
+
+#Comple java file
+run javac Helloworld.java
+
+#Run the complied java class
+cmd["java","Helloworld"]

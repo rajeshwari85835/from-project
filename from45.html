@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Student Form Output</title>
+</head>
+<body>
+
+<h2>Student Registration Form</h2>
+
+<form onsubmit="showOutput(); return false;">
+    <input type="text" id="name" placeholder="Name" required><br><br>
+    <input type="text" id="regno" placeholder="Register Number" required><br><br>
+    <input type="text" id="branch" placeholder="Branch" required><br><br>
+    <input type="text" id="year" placeholder="Year" required><br><br>
+    <input type="email" id="gmail" placeholder="Gmail" required><br><br>
+    <button type="submit">Submit</button>
+</form>
+
+<div id="result" style="display:none;">
+    <h3>Submitted Details</h3>
+    <p><b>Name:</b> <span id="rname"></span></p>
+    <p><b>Register Number:</b> <span id="rregno"></span></p>
+    <p><b>Branch:</b> <span id="rbranch"></span></p>
+    <p><b>Year:</b> <span id="ryear"></span></p>
+    <p><b>Gmail:</b> <span id="rgmail"></span></p>
+</div>
+
+<script>
+function showOutput() {
+    document.getElementById("rname").innerText =
+        document.getElementById("name").value;
+
+    document.getElementById("rregno").innerText =
+        document.getElementById("regno").value;
+
+    document.getElementById("rbranch").innerText =
+        document.getElementById("branch").value;
+
+    document.getElementById("ryear").innerText =
+        document.getElementById("year").value;
+
+    document.getElementById("rgmail").innerText =
+        document.getElementById("gmail").value;
+
+    document.getElementById("result").style.display = "block";
+}
+</script>
+
+</body>
+</html>

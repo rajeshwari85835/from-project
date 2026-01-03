@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Form Output</title>
+    <style>
+        body {
+            font-family: Arial;
+            background: #f2f2f2;
+        }
+        .box {
+            width: 320px;
+            margin: 60px auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+        }
+        input, button {
+            width: 100%;
+            padding: 8px;
+            margin-top: 10px;
+        }
+        button {
+            background: #2563eb;
+            color: white;
+            border: none;
+            cursor: pointer;
+        }
+        .output {
+            margin-top: 20px;
+            background: #e5e7eb;
+            padding: 10px;
+            border-radius: 6px;
+        }
+    </style>
+</head>
+<body>
+
+<div class="box">
+    <h2>Student Form</h2>
+
+    <form onsubmit="showOutput(); return false;">
+        <input type="text" id="name" placeholder="Name" required>
+        <input type="text" id="branch" placeholder="Branch" required>
+        <input type="text" id="year" placeholder="Year" required>
+        <input type="email" id="gmail" placeholder="Gmail" required>
+        <input type="password" id="password" placeholder="Password" required>
+        <button type="submit">Submit</button>
+    </form>
+
+    <div class="output" id="result" style="display:none;">
+        <h3>Submitted Details</h3>
+        <p><b>Name:</b> <span id="rname"></span></p>
+        <p><b>Branch:</b> <span id="rbranch"></span></p>
+        <p><b>Year:</b> <span id="ryear"></span></p>
+        <p><b>Gmail:</b> <span id="rgmail"></span></p>
+        <p><b>Password:</b> <span id="rpassword"></span></p>
+    </div>
+</div>
+
+<script>
+function showOutput() {
+    document.getElementById("rname").innerText = name.value;
+    document.getElementById("rbranch").innerText = branch.value;
+    document.getElementById("ryear").innerText = year.value;
+    document.getElementById("rgmail").innerText = gmail.value;
+    document.getElementById("rpassword").innerText = password.value;
+
+    document.getElementById("result").style.display = "block";
+}
+</script>
+
+</body>
+</html>
